@@ -36,7 +36,7 @@ OUT_DIR="$SCRIPT_DIR/release"
 TAURI_CLI_VERSION="${TAURI_CLI_VERSION:-2.12.6}"
 
 VERSION="$(grep -m1 '^version' "$APP_DIR/Cargo.toml" | sed -E 's/.*"(.*)".*/\1/')"
-CONF_VERSION="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["version"])' "$APP_DIR/tauri.conf.json")"
+CONF_VERSION="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1], encoding="utf-8"))["version"])' "$APP_DIR/tauri.conf.json")"
 [ "$VERSION" = "$CONF_VERSION" ] || { echo "版本不一致: Cargo.toml=$VERSION tauri.conf.json=$CONF_VERSION"; exit 1; }
 
 GITEE_REPO="${GITEE_REPO:-Lohaslee/dxo-one-xlab}"
