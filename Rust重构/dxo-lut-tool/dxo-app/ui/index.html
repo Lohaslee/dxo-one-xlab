@@ -555,9 +555,9 @@ input[type=text][disabled] { opacity: .5; cursor: not-allowed; }
   max-width: 100%; padding-inline: 16px; text-align: center;
   animation: fade-in .4s ease .6s forwards; }
 @keyframes fade-in { to { opacity: 1; } }
-#write-confirm, #patch-confirm, #patch-success { width: min(620px, calc(100vw - 40px)); max-height: 85vh; overflow: auto;
+#write-confirm, #patch-confirm, #patch-success, #update-dlg { width: min(620px, calc(100vw - 40px)); max-height: 85vh; overflow: auto;
   background: var(--bg); color: var(--fg); border: 2px solid var(--fg); padding: 24px; }
-#write-confirm::backdrop, #patch-confirm::backdrop, #patch-success::backdrop { background: rgb(0 0 0 / .8); }
+#write-confirm::backdrop, #patch-confirm::backdrop, #patch-success::backdrop, #update-dlg::backdrop { background: rgb(0 0 0 / .8); }
 #write-confirm li, #patch-confirm li { margin-block: 8px; overflow-wrap: anywhere; }
 #panel-patch:not([data-model="lightning"]) > .pane { display: none; }
 .patch-model-picker { grid-column: 1 / -1; align-self: center; justify-self: center;
@@ -1052,7 +1052,7 @@ input[type=text][disabled] { opacity: .5; cursor: not-allowed; }
                 </div>
               </div>
               <div class="pane-section">
-                <div class="cap">内置整包 / MANIFEST · BUILD 72</div>
+                <div class="cap" id="patch-manifest-cap">当前补丁 / ACTIVE · BUILD 72</div>
                 <ul class="checklist">
                   <li><span>AUTOEXEC.ASH</span><span>启动装载器</span></li>
                   <li><span>PH_PROBE / PH_MENU</span><span>探针 + 菜单段</span></li>
@@ -1060,6 +1060,16 @@ input[type=text][disabled] { opacity: .5; cursor: not-allowed; }
                   <li><span>DXOT / TOUCH_PREFS</span><span>触屏依赖 + 默认设置</span></li>
                   <li><span>PH_DIAG/</span><span>自动补齐诊断目录</span></li>
                 </ul>
+              </div>
+              <div class="pane-section">
+                <div class="cap">补丁更新 / PATCH UPDATE</div>
+                <p class="meta">补丁与 App 分开更新：只替换本机安装的补丁内容，不写卡。写卡仍走下面的预检与确认。</p>
+                <div class="tools" style="margin-top:var(--gap-sm)">
+                  <button class="btn btn-ghost" type="button" id="patch-remote-check">检查补丁更新</button>
+                  <button class="btn btn-ghost" type="button" id="patch-remote-install" hidden>下载并启用</button>
+                  <button class="btn btn-ghost" type="button" id="patch-remote-reset" hidden>恢复内置补丁</button>
+                </div>
+                <p class="meta" id="patch-remote-status" role="status" aria-live="polite"></p>
               </div>
               <div class="pane-section">
                 <div class="cap">安装规则 / INSTALL</div>
@@ -1113,11 +1123,14 @@ input[type=text][disabled] { opacity: .5; cursor: not-allowed; }
                 <ul class="checklist" style="margin-top:var(--gap-lg)" id="about-list">
                   <li><span>项目 / PROJECT</span><span>DXO-ONE-XLAB</span></li>
                   <li><span>相机 / 固件</span><span>DXO ONE · 3.2.0 (ecef5ef809) · Lightning</span></li>
-                  <li><span>当前补丁</span><span>BUILD 72</span></li>
+                  <li><span>当前补丁</span><span id="about-patch-build">BUILD 72</span></li>
                   <li><span>CC 表</span><span>17 536 B × 5 槽</span></li>
                   <li><span>桌面版本</span><span id="about-ver">—</span></li>
                   <li><span>数据库目录</span><span id="about-db">—</span></li>
                 </ul>
+                <div class="tools" style="margin-top:var(--gap-md)">
+                  <button class="btn" id="btn-check-update" type="button">检查更新</button>
+                </div>
               </div>
               <div class="pane-section">
                 <div class="cap">特别致谢 / THANKS</div>
@@ -1272,7 +1285,7 @@ input[type=text][disabled] { opacity: .5; cursor: not-allowed; }
   </div>
 </dialog>
 <dialog id="patch-confirm" aria-labelledby="patch-confirm-title">
-  <h2 id="patch-confirm-title">安装 Lightning 完整版 · Build 72</h2>
+  <h2 id="patch-confirm-title">安装 Lightning 完整版</h2>
   <p id="patch-confirm-target"></p>
   <p id="patch-confirm-summary"></p>
   <p>将恢复随包的 11 档菜单并重置本地待写卡清单；同名补丁和滤镜会替换。已有触屏设置、照片、滤镜记忆及未知文件保留。</p>
@@ -1295,6 +1308,17 @@ input[type=text][disabled] { opacity: .5; cursor: not-allowed; }
   <p class="meta">照片、已有触屏设置和滤镜记忆已保留。</p>
   <p class="meta" id="patch-success-backup"></p>
   <button class="btn btn-primary" id="patch-success-close" type="button">我知道了</button>
+</dialog>
+<dialog id="update-dlg" aria-labelledby="update-title">
+  <h2 id="update-title">发现新版本</h2>
+  <p id="update-summary"></p>
+  <p class="meta" id="update-notes" hidden></p>
+  <p class="meta" id="update-progress" hidden></p>
+  <p class="meta">安装完成后应用会自动重启；当前库与卡内文件不受影响。</p>
+  <div class="tools">
+    <button class="btn" id="update-later" type="button">稍后</button>
+    <button class="btn btn-primary" id="update-accept" type="button">下载并安装</button>
+  </div>
 </dialog>
 <script>
 /* ══ 启动序列与像素装饰（样张 v1.5 移植）══
@@ -2221,6 +2245,7 @@ input[type=text][disabled] { opacity: .5; cursor: not-allowed; }
     document.querySelector('.app').inert = busy;
     $('tf-apply').disabled = busy;
     $('patch-check').disabled = $('patch-install').disabled = busy || state.patchModel !== 'lightning' || !state.cardMount || !state.patchInfo;
+    if (typeof patchRemoteButtons === 'function') patchRemoteButtons();
     setStatus(busy ? '正在准备或执行写入…' : '就绪');
   }
   function confirmWrite(p, mount) {
@@ -2279,6 +2304,11 @@ input[type=text][disabled] { opacity: .5; cursor: not-allowed; }
     $('patch-eject-note').textContent = '完成后' + ejectHint + '，再装回相机；开机等约 3 秒再触屏。';
     $('patch-success-eject').textContent = '先' + ejectHint + '，再拔卡。';
   }
+  // 拖入提示里的文件管理器名称随平台走：Windows 是「资源管理器」，macOS 是 Finder。
+  function applyPlatformWording(platform) {
+    var fm = platform === 'windows' ? '资源管理器' : 'Finder';
+    $('drop').title = '支持 .cube / .3dl / .csp / .xmp（近似）/ Hald 图像（png/jpg/tif）；从 ' + fm + ' 拖入或点击选择，逐文件报告结果';
+  }
   function setPatchModel(model) {
     if (writeBusy) return;
     state.patchModel = model;
@@ -2304,15 +2334,20 @@ input[type=text][disabled] { opacity: .5; cursor: not-allowed; }
   async function loadPatchInfo() {
     try {
       var info = await invoke('patch_info'); state.patchInfo = info;
-      $('patch-version').textContent = '内置 Build ' + info.build + ' · ' + info.date + ' · 完整 ' + info.count + ' 件 · 校验通过 · 可离线安装';
+      var origin = info.origin === 'installed' ? '已安装' : '内置';
+      $('patch-version').textContent = origin + ' Build ' + info.build + ' · ' + info.date + ' · 完整 ' + info.count + ' 件 · 校验通过 · 可离线安装';
+      $('patch-manifest-cap').textContent = '当前补丁 / ACTIVE · BUILD ' + info.build;
+      $('about-patch-build').textContent = 'BUILD ' + info.build;
+      $('patch-remote-reset').hidden = info.origin !== 'installed';
       $('patch-credits').textContent = info.credits;
       applyEjectHint(info.eject_hint);
-      renderRing(); renderCardStatus();
+      applyPlatformWording(info.platform);
+      renderRing(); renderCardStatus(); patchRemoteButtons();
     } catch (e) {
       state.patchInfo = null;
-      $('patch-version').textContent = '内置补丁不可用：' + e;
+      $('patch-version').textContent = '当前补丁不可用：' + e;
       $('patch-check').disabled = $('patch-install').disabled = true;
-      log('FAIL', '整包校验失败：' + e);
+      log('FAIL', '补丁校验失败：' + e);
     }
   }
   function displayPatchPlan(p) {
@@ -2322,10 +2357,11 @@ input[type=text][disabled] { opacity: .5; cursor: not-allowed; }
     }).join('');
     $('patch-status').textContent = '预检通过 · ' + p.filesystem + ' · 剩余 ' + p.free_mb + ' MB · '
       + (p.current_build ? '卡上 Build ' + p.current_build : '未发现可识别的滤镜菜单')
-      + ' → Build 72 · 写入 ' + p.write_count + ' 件 · ' + (p.preserve_prefs ? '保留已有触屏设置' : '补充默认触屏设置');
+      + ' → Build ' + p.build + ' · 写入 ' + p.write_count + ' 件 · ' + (p.preserve_prefs ? '保留已有触屏设置' : '补充默认触屏设置');
   }
   function confirmPatch(p, mount) {
     var dialog = $('patch-confirm');
+    $('patch-confirm-title').textContent = '安装 Lightning 完整版 · Build ' + p.build;
     $('patch-confirm-target').textContent = mount + ' · ' + p.device;
     $('patch-confirm-summary').textContent = '写入 ' + p.write_count + ' 件；新建目录：' + (p.create_dirs.join('、') || '无');
     $('patch-confirm-files').innerHTML = p.files.map(function (f) {
@@ -2351,7 +2387,7 @@ input[type=text][disabled] { opacity: .5; cursor: not-allowed; }
       var p = await invoke('patch_plan', { mount: mount });
       if (state.cardMount !== mount) throw new Error('存储卡已切换，请重新预检');
       displayPatchPlan(p);
-      if (!install) { log('OK', 'Build 72 完整包预检通过，未写卡：' + mount); return; }
+      if (!install) { log('OK', 'Build ' + p.build + ' 完整包预检通过，未写卡：' + mount); return; }
       if (!await confirmPatch(p, mount)) {
         $('patch-status').textContent = '已取消安装，存储卡未改动。';
         log('INFO', '已取消完整版安装，未写卡'); return;
@@ -2373,6 +2409,81 @@ input[type=text][disabled] { opacity: .5; cursor: not-allowed; }
   }
   $('patch-check').addEventListener('click', function () { return runPatch(false); });
   $('patch-install').addEventListener('click', function () { return runPatch(true); });
+
+  // ── 补丁更新：换本机补丁包，不写卡 ──
+  var patchRemotePending = null;
+  function patchRemoteStatus(text) { $('patch-remote-status').textContent = text; }
+  function patchRemoteButtons() {
+    var busy = writeBusy || !state.patchInfo;
+    $('patch-remote-check').disabled = busy;
+    $('patch-remote-reset').disabled = busy || !state.patchInfo || state.patchInfo.origin !== 'installed';
+    $('patch-remote-install').disabled = busy || !patchRemotePending;
+  }
+  async function checkPatchRemote() {
+    if (writeBusy) return;
+    patchRemoteStatus('正在查询补丁服务器…');
+    patchRemotePending = null; $('patch-remote-install').hidden = true;
+    try {
+      var r = await invoke('patch_remote_check');
+      var cur = r.current || {};
+      var where = cur.origin === 'installed' ? '已安装' : '内置';
+      if (r.state === 'latest') {
+        patchRemoteStatus('已是最新：' + where + ' Build ' + cur.build + '。');
+      } else if (r.state === 'none') {
+        patchRemoteStatus('服务器上暂无补丁清单；当前' + where + ' Build ' + cur.build + '。');
+      } else if (r.state === 'older') {
+        patchRemoteStatus('本机已是更新的 Build ' + cur.build + '；服务器 Build ' + r.build + ' 更旧，不提示更新。');
+      } else {
+        patchRemotePending = r;
+        var size = r.size ? ' · ' + (r.size / 1048576).toFixed(1) + ' MB' : '';
+        patchRemoteStatus('可更新到 Build ' + r.build + ' · ' + (r.date || '') + size + (r.notes ? ' · ' + r.notes : ''));
+      }
+    } catch (e) {
+      patchRemoteStatus('检查失败：' + e);
+    }
+    $('patch-remote-install').hidden = !patchRemotePending;
+    patchRemoteButtons();
+  }
+  async function installPatchRemote() {
+    var target = patchRemotePending;
+    if (!target || writeBusy) return;
+    patchRemotePending = null; $('patch-remote-install').hidden = true;
+    setWriteBusy(true);
+    try {
+      if (!await flushNow()) return;
+      var unlisten = await listen('patch-progress', function (e) {
+        var d = e.payload || {};
+        var pct = d.total ? ' ' + Math.min(100, Math.round(d.downloaded / d.total * 100)) + '%' : '';
+        patchRemoteStatus('正在下载 Build ' + target.build + '…' + pct);
+      });
+      patchRemoteStatus('正在下载 Build ' + target.build + '…');
+      var res;
+      try { res = await invoke('patch_remote_install', { build: target.build }); }
+      finally { try { unlisten(); } catch (e) { /* 已卸载 */ } }
+      await loadPatchInfo();
+      patchRemoteStatus('已启用 Build ' + res.build + '（' + res.date + '，' + res.count + ' 件）；下次「一键安装完整版」写入这个版本。');
+      log('OK', '补丁更新到 Build ' + res.build + '，未写卡 · zip SHA-256 ' + res.zip_sha256);
+      toast('补丁 Build ' + res.build + ' 已启用', 'ok');
+    } catch (e) {
+      patchRemoteStatus('未启用：' + e);
+      log('FAIL', '补丁更新未完成：' + e);
+      toast('补丁更新未完成，请查看日志', 'warn');
+    } finally { setWriteBusy(false); patchRemoteButtons(); }
+  }
+  async function resetPatchRemote() {
+    if (writeBusy) return;
+    try {
+      var r = await invoke('patch_remote_reset');
+      patchRemotePending = null; $('patch-remote-install').hidden = true;
+      await loadPatchInfo();
+      patchRemoteStatus('已恢复内置 Build ' + r.build + '，写卡将使用随 App 的补丁。');
+      log('INFO', '已恢复内置补丁 Build ' + r.build);
+    } catch (e) { patchRemoteStatus('恢复失败：' + e); }
+    patchRemoteButtons();
+  }
+  $('patch-remote-check').addEventListener('click', checkPatchRemote);
+  $('patch-remote-install').addEventListener('click', installPatchRemote);
+  $('patch-remote-reset').addEventListener('click', resetPatchRemote);
 
   async function loadInfo() {
     try {
@@ -2707,6 +2818,64 @@ input[type=text][disabled] { opacity: .5; cursor: not-allowed; }
   loadCards();
   setInterval(function () { if (!document.hidden && !writeBusy && !scanning) loadCards(true); }, 5000);
   loadTrash();
+
+  // ── 客户端更新（Gitee Releases）：启动静默检查，有新版本才弹窗；关于页可手动检查 ──
+  (function () {
+    var busy = false, checking = false;
+    function openUpdate(info) {
+      $('update-title').textContent = '发现新版本 ' + info.version;
+      $('update-summary').textContent = '当前 ' + info.current + '，可更新到 ' + info.version + '。';
+      $('update-notes').textContent = info.notes || '';
+      $('update-notes').hidden = !info.notes;
+      $('update-dlg').showModal();
+      log('INFO', '发现新版本 ' + info.version + '（当前 ' + info.current + '）');
+    }
+    async function checkUpdates(manual) {
+      if (checking || busy) return;
+      checking = true;
+      if (manual) toast('正在检查更新…');
+      try {
+        var info = await invoke('update_check');
+        if (!info) {
+          if (manual) toast('已是最新版本');
+          return;
+        }
+        openUpdate(info);
+      } catch (e) {
+        if (manual) toast('检查更新失败：' + e, 'warn');
+        log('INFO', '检查更新未完成：' + e);
+      } finally {
+        checking = false;
+      }
+    }
+    listen('update-progress', function (e) {
+      if (!busy) return;
+      var p = e.payload || {};
+      $('update-progress').textContent = p.total
+        ? '正在下载 ' + Math.min(100, Math.round(p.downloaded * 100 / p.total)) + '%'
+        : '正在下载…';
+    });
+    $('update-later').addEventListener('click', function () { $('update-dlg').close(); });
+    $('btn-check-update').addEventListener('click', function () { checkUpdates(true); });
+    $('update-accept').addEventListener('click', async function () {
+      if (busy) return;
+      busy = true;
+      $('update-accept').disabled = true;
+      $('update-later').disabled = true;
+      $('update-progress').hidden = false;
+      $('update-progress').textContent = '正在下载…';
+      try {
+        await invoke('update_perform');
+      } catch (e) {
+        busy = false;
+        $('update-accept').disabled = false;
+        $('update-later').disabled = false;
+        $('update-progress').textContent = '更新失败：' + e;
+        log('FAIL', '更新失败：' + e);
+      }
+    });
+    setTimeout(function () { checkUpdates(false); }, 1500);
+  })();
 })();
 </script>
 </body>

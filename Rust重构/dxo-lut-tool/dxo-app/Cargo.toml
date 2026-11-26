@@ -1,6 +1,6 @@
 [package]
 name = "dxo-app"
-version = "0.1.0"
+version = "0.1.2"
 edition = "2021"
 description = "DXO-ONE-XLAB LUT 工具（Tauri 版 GUI）"
 
@@ -9,6 +9,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+tauri-plugin-updater = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 lut-persist = { path = "../lut-persist" }
@@ -17,6 +18,11 @@ lut-camera = { path = "../lut-camera" }
 base64 = "0.22"
 plist = "1"
 image = { version = "0.25", features = ["png", "jpeg", "tiff", "bmp", "webp"] }
+# 补丁通道：清单与 zip 走 HTTPS；签名与 App 更新共用同一把 minisign 钥匙
+reqwest = { version = "0.13", default-features = false, features = ["json", "stream"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+zip = { version = "9", default-features = false }
+minisign-verify = "0.3"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

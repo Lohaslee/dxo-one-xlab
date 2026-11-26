@@ -6,6 +6,11 @@ name: installers
 
 on:
   workflow_dispatch:
+    inputs:
+      windows_updater_artifact:
+        description: 'Windows：构建自动更新产物（UPDATER_UNSIGNED=1，回本机补签），不走首装包脚本'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -135,12 +140,21 @@ jobs:
             }
           }
       - name: Build NSIS setup
+        if: ${{ !inputs.windows_updater_artifact }}
         run: bash "Rust重构/dxo-lut-tool/dist/build-windows-release.sh"
+      # 无钥匙路径：CI 只证明 Windows 机能编出 -setup.exe，签名与清单片段回到本机生成，
+      # 私钥永远不进仓库 Secrets。产物名 DXO-ONE-XLAB_<ver>_windows-x86_64-setup.exe。
+      - name: Build Windows updater artifact (unsigned)
+        if: ${{ inputs.windows_updater_artifact }}
+        env:
+          UPDATER_UNSIGNED: '1'
+        run: bash "Rust重构/dxo-lut-tool/dist/build-windows-updater.sh"
       - uses: actions/upload-artifact@v4
         with:
           name: windows-x64-setup
           path: |
             Rust重构/dxo-lut-tool/dist/release/*Setup.exe
+            Rust重构/dxo-lut-tool/dist/release/*setup.exe
             Rust重构/dxo-lut-tool/dist/release/SHA256SUMS.txt
       # 放在 upload-artifact 之后：这一项失败也不会让安装包证据消失。
       # runner 就是一台真实 Windows 11 x64，静默安装/卸载属于「安装通过」的可复核证据；

@@ -13,7 +13,9 @@ use lut_persist::{FilterRecord, NewFilter, Store};
 
 mod cardops;
 mod patch;
+mod patch_remote;
 mod preview;
+mod update;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -616,8 +618,10 @@ fn main() {
         std::env::consts::OS
     ));
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Session::new())
         .manage(cardops::WriteSession::default())
+        .manage(patch_remote::Sync::default())
         .manage(preview::PreviewState::load(&Store::default_db_dir()))
         .invoke_handler(tauri::generate_handler![
             list_luts, list_trash, app_info, card_status,
@@ -633,8 +637,10 @@ fn main() {
             cardops::card_set_preload,
             cardops::card_write_plan, cardops::card_apply,
             patch::patch_info, patch::patch_plan, patch::patch_install,
+            patch_remote::patch_remote_check, patch_remote::patch_remote_install, patch_remote::patch_remote_reset,
             preview::preview_request, preview::preview_set_image_bytes,
-            preview::preview_reset_image, preview::preview_cancel, preview::preview_image_info
+            preview::preview_reset_image, preview::preview_cancel, preview::preview_image_info,
+            update::update_check, update::update_perform
         ])
         .setup(|app| {
             #[cfg(not(target_os = "macos"))]
