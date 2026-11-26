@@ -1,0 +1,15 @@
+{
+  "version": "0.1.2",
+  "notes": "新增补丁更新通道与 Windows 自动更新；拖入提示按平台显示文件管理器名称",
+  "pub_date": "2026-11-26T12:31:49Z",
+  "platforms": {
+    "darwin-aarch64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVURDBHaXB3MzRNWnNhNzVyK3oySWMwTUtJUWhPTjRpcnFtMmRiNUo2THZoNHFvalNkUjVrOHh6MDRRVktCVHV1c2JOS0JDbFdkZU9Fc1dtVXJnTERHbUFKcThSRWl1d2djPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1Njk0Nzk4CWZpbGU6RFhPLU9ORS1YTEFCLmFwcC50YXIuZ3oJdmVyc2lvbjowLjEuMgo5WW9mMEs0VUpJSHVOTUh1M00wZnNsQ0Q0bU5aS0pPRFY0MVBEclNraTRGU2JZd2RVMEVxa2VYb3piZUNrSzQ1QS9HeTBJaTdyem9wY2tJalFzdmFCUT09Cg==",
+      "url": "https://gitee.com/Lohaslee/dxo-one-xlab/releases/download/v0.1.2/DXO-ONE-XLAB_0.1.2_darwin-aarch64.app.tar.gz"
+    },
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVURDBHaXB3MzRNWnJqbVFBejdMbGFHUW10VTNqNUliVFdYdjBWTitXTlRKRnpaWVVUYWltZnhBTFNkRVdMRlhaNFF0Z013SWF6SzU3aUdHMDQ1L1NzQkk0WUREelZYd3dVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1Njk2MzA2CWZpbGU6RFhPLU9ORS1YTEFCXzAuMS4yX3dpbmRvd3MteDg2XzY0LXNldHVwLmV4ZQpQc2V1Rk5pOWNHeUR3TUpEakVja1RIY09OS1FnanI1TnhESGpGM0lzaytXWWZvNHl5UVFvbU5zRWhjbWlLSnRyK3czYUxQdmdpdjU4aWdGdzlHTThEZz09Cg==",
+      "url": "https://gitee.com/Lohaslee/dxo-one-xlab/releases/download/v0.1.2/DXO-ONE-XLAB_0.1.2_windows-x86_64-setup.exe"
+    }
+  }
+}
